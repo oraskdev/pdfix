@@ -41,6 +41,8 @@ def prepare = tasks.register('preparePDFixAssets') {
             original = original.replace(url, './' + name)
         }
         original = original.replace("navigator.serviceWorker.register('./sw.js')", "Promise.resolve()")
+        original = original.replace('getDocument({ data:', 'getDocument({ isEvalSupported: false, data:')
+        original = original.replace('${p.label}', '${p.label.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}')
         original = original.replace('</body>', '<script src="./native.js"></script></body>')
         new File(assets, 'index.html').setText(original, 'UTF-8')
         copy { from rootProject.file('native.js'); into assets }

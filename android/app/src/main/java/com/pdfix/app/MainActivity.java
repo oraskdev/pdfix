@@ -20,8 +20,9 @@ public class MainActivity extends Activity {
     private static final int PICK=20, SAVE=21, MAX=64*1024*1024;
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        getWindow().setStatusBarColor(0xff1e293b);
-        getWindow().setNavigationBarColor(0xff1e293b);
+        com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(this);
+        getWindow().setStatusBarColor(0xff10141c);
+        getWindow().setNavigationBarColor(0xff10141c);
         web=new WebView(this); setContentView(web);
         WebSettings s=web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
@@ -77,12 +78,39 @@ public class MainActivity extends Activity {
         }).start();
     }
     public class Bridge {
+        @JavascriptInterface public void securePdf(String filename,String encoded,String password,String mode) {
+            if(encoded.length()>MAX*4L/3L+8){runOnUiThread(()->message("File exceeds 64 MB"));return;}
+            if(!"lock".equals(mode) && !"unlock".equals(mode))return;
+            new Thread(()->{
+                try {
+                    byte[] data=android.util.Base64.decode(encoded,android.util.Base64.DEFAULT);
+                    try(com.tom_roush.pdfbox.pdmodel.PDDocument doc=com.tom_roush.pdfbox.pdmodel.PDDocument.load(data,"unlock".equals(mode)?password:"")){
+                        if("lock".equals(mode)){
+                            com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission ap=new com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission();
+                            com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy policy=new com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy(java.util.UUID.randomUUID().toString(),password,ap);
+                            policy.setEncryptionKeyLength(256);
+                            policy.setPreferAES(true);
+                            doc.protect(policy);
+                        }else { doc.setAllSecurityToBeRemoved(true); }
+                        ByteArrayOutputStream out=new ByteArrayOutputStream();doc.save(out);
+                        byte[] result=out.toByteArray();
+                        runOnUiThread(()->{
+                            if(pendingSave!=null){message("Finish the current save first");return;}
+                            pendingSave=result;
+                            Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf").putExtra(Intent.EXTRA_TITLE,filename);
+                            try{startActivityForResult(i,SAVE);}catch(Exception e){pendingSave=null;message(e.getMessage());}
+                        });
+                    }
+                }catch(Exception e){runOnUiThread(()->message("PDF security: "+e.getMessage()));}
+            }).start();
+        }
+
         @JavascriptInterface public void saveFile(String name,String mime,String data) {
             runOnUiThread(()->{
                 try {
                     if(pendingSave!=null){message("Finish the current save first");return;}
                     if(data.length()>MAX*4L/3L+8) throw new IOException("File exceeds 64 MB");
-                    if(!"application/pdf".equals(mime) && !"image/png".equals(mime)) throw new IOException("Unsupported file type");
+                    if(!"application/pdf".equals(mime) && !"image/png".equals(mime) && !"application/json".equals(mime) && !"text/plain".equals(mime)) throw new IOException("Unsupported file type");
                     pendingSave=android.util.Base64.decode(data,android.util.Base64.DEFAULT);
                     Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mime).putExtra(Intent.EXTRA_TITLE,name);
                     startActivityForResult(i,SAVE);

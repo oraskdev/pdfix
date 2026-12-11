@@ -3,11 +3,11 @@ android {
     namespace 'com.pdfix.app'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.pdfix.app'
+        applicationId 'com.pdfix.suite'
         minSdk 23
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode 3
+        versionName '3.0'
     }
     sourceSets {
         main {
@@ -17,7 +17,7 @@ android {
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
-dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
+dependencies { implementation 'androidx.webkit:webkit:1.12.1'; implementation 'com.tom-roush:pdfbox-android:2.0.27.0' }
 def prepare = tasks.register('preparePDFixAssets') {
     doLast {
         def root = rootProject.projectDir.parentFile
@@ -62,23 +62,31 @@ input,textarea,select{min-height:42px}
 #toast{max-width:92vw;white-space:normal;text-align:center}
 </style>'''+ '</head>')
         original = original.replace('100% private & offline. Files never leave your device.', 'Your PDFs stay on your device. Edit, sign and save securely.')
-        original = original.replace('</body>', '<script src="./native.js"></script></body>')
+        original = original.replace('</head>', '<link rel="stylesheet" href="./suite.css"></head>')
+        original = original.replace('</body>', '<script src="./native.js"></script><script src="./suite.js"></script></body>')
         new File(assets, 'index.html').setText(original, 'UTF-8')
-        copy { from rootProject.file('native.js'); into assets }
+        copy { from rootProject.file('native.js'), rootProject.file('suite.js'), rootProject.file('suite.css'); into assets }
         copy { from new File(root, 'manifest.json'); into assets }
-        def fallback = javax.imageio.ImageIO.read(new ByteArrayInputStream(Base64.decoder.decode(rootProject.file('icon.jpg.b64').text.trim())))
         [192, 512].each { size ->
-            def name = "icon-${size}.png"
-            def source = new File(root, name)
-            def target = new File(assets, name)
-            if (source.exists()) { target.bytes = source.bytes }
-            else {
-                def img = new java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB)
-                def g = img.createGraphics()
-                g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
-                g.drawImage(fallback, 0, 0, size, size, null); g.dispose()
-                javax.imageio.ImageIO.write(img, 'png', target)
-            }
+            def img = new java.awt.image.BufferedImage(size,size,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            def gg = img.createGraphics()
+            gg.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
+            gg.scale(size/512.0d,size/512.0d)
+            gg.setPaint(new java.awt.GradientPaint(0f,0f,new java.awt.Color(246,76,100),512f,512f,new java.awt.Color(173,25,57)))
+            gg.fill(new java.awt.geom.RoundRectangle2D.Double(10,10,492,492,116,116))
+            gg.setColor(new java.awt.Color(255,255,255,35))
+            gg.draw(new java.awt.geom.RoundRectangle2D.Double(16,16,480,480,110,110))
+            def path = new java.awt.geom.Path2D.Double()
+            path.moveTo(145,102);path.lineTo(282,102);path.lineTo(366,186);path.lineTo(366,389);path.quadTo(366,410,345,410);path.lineTo(145,410);path.quadTo(124,410,124,389);path.lineTo(124,123);path.quadTo(124,102,145,102);path.closePath()
+            gg.setColor(new java.awt.Color(69,12,30,65));gg.translate(0,9);gg.fill(path);gg.translate(0,-9)
+            gg.setColor(java.awt.Color.WHITE);gg.fill(path)
+            def fold=new java.awt.geom.Path2D.Double();fold.moveTo(282,102);fold.lineTo(282,168);fold.quadTo(282,186,300,186);fold.lineTo(366,186);fold.closePath()
+            gg.setColor(new java.awt.Color(241,201,211));gg.fill(fold)
+            gg.setStroke(new java.awt.BasicStroke(19f,java.awt.BasicStroke.CAP_ROUND,java.awt.BasicStroke.JOIN_ROUND));gg.setColor(new java.awt.Color(206,44,74))
+            gg.drawLine(172,236,319,236);gg.drawLine(172,279,267,279);gg.drawLine(172,322,230,322)
+            gg.setColor(new java.awt.Color(28,36,52));gg.fill(new java.awt.geom.Ellipse2D.Double(275,273,126,126));gg.setColor(java.awt.Color.WHITE);gg.setStroke(new java.awt.BasicStroke(15f,1,1));gg.drawLine(310,337,331,357);gg.drawLine(331,357,367,315)
+            gg.dispose()
+            javax.imageio.ImageIO.write(img,'png',new File(assets,"icon-${size}.png"))
         }
         new File(res, 'pdfix_icon.png').bytes = new File(assets, 'icon-512.png').bytes
     }

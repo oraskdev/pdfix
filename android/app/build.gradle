@@ -6,8 +6,8 @@ android {
         applicationId 'com.pdfix.suite.reader'
         minSdk 23
         targetSdk 34
-        versionCode 5
-        versionName '5.0'
+        versionCode 6
+        versionName '5.1'
     }
     sourceSets {
         main {
@@ -100,7 +100,35 @@ input,textarea,select{min-height:42px}
             gg.dispose()
             javax.imageio.ImageIO.write(img,'png',new File(assets,"icon-${size}.png"))
         }
-        new File(res, 'pdfix_icon.png').bytes = new File(assets, 'icon-512.png').bytes
+        // Full-bleed adaptive icon: Android applies the launcher shape, not a white inset.
+        def artwork = javax.imageio.ImageIO.read(new File(assets, 'icon-512.png'))
+        def legacy = new java.awt.image.BufferedImage(512,512,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        def lg = legacy.createGraphics()
+        lg.setPaint(new java.awt.GradientPaint(0f,0f,new java.awt.Color(229,53,60),512f,512f,new java.awt.Color(132,12,25)))
+        lg.fillRect(0,0,512,512)
+        lg.drawImage(artwork,0,0,null)
+        lg.dispose()
+        javax.imageio.ImageIO.write(legacy,'png',new File(res,'pdfix_icon.png'))
+        def fg = new java.awt.image.BufferedImage(432,432,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        def fgGraphics=fg.createGraphics()
+        fgGraphics.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+        // Crop the old red background away from the outer icon and retain the PX artwork.
+        def symbol = artwork.getSubimage(78,66,365,393)
+        fgGraphics.drawImage(symbol,100,92,232,250,null)
+        fgGraphics.dispose()
+        // The entire background is red so OEM launchers do not add a white surround.
+        def adaptive = new java.awt.image.BufferedImage(432,432,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        def ag=adaptive.createGraphics()
+        ag.setPaint(new java.awt.GradientPaint(0f,0f,new java.awt.Color(229,53,60),432f,432f,new java.awt.Color(132,12,25)))
+        ag.fillRect(0,0,432,432)
+        ag.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+        ag.drawImage(artwork,63,63,306,306,null)
+        ag.dispose()
+        javax.imageio.ImageIO.write(adaptive,'png',new File(res,'pdfix_adaptive_full.png'))
+        def mipmap=new File(res.parentFile,'mipmap-anydpi-v26');mipmap.mkdirs()
+        new File(mipmap,'pdfix_launcher.xml').setText('''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@drawable/pdfix_adaptive_full"/><foreground android:drawable="@android:color/transparent"/></adaptive-icon>''','UTF-8')
+        def legacyMip=new File(res.parentFile,'mipmap-nodpi');legacyMip.mkdirs()
+        new File(legacyMip,'pdfix_launcher.png').bytes=new File(res,'pdfix_icon.png').bytes
     }
 }
 tasks.named('preBuild').configure { dependsOn prepare }

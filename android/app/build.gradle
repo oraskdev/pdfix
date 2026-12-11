@@ -43,6 +43,25 @@ def prepare = tasks.register('preparePDFixAssets') {
         original = original.replace("navigator.serviceWorker.register('./sw.js')", "Promise.resolve()")
         original = original.replace('getDocument({ data:', 'getDocument({ isEvalSupported: false, data:')
         original = original.replace('${p.label}', '${p.label.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}')
+        original = original.replace('</head>', '''<style>
+:root{--bg:#101217;--surface:#191d25;--surface-2:#252b36;--border:#303744;--text:#f6f7fb;--muted:#a3adbd;--accent:#e4454c;--accent-hover:#c52e36;--blue:#466fd3;--green:#55d7aa}
+body{background:radial-gradient(ellipse at 50% 0%,#24232d 0%,#101217 46%);padding-bottom:84px}
+header{padding:14px 16px;background:#191d25;box-shadow:0 6px 22px #0004}
+.brand span{letter-spacing:.7px!important}
+main{padding:16px}
+.card,.toolbar,#stageWrapper{border-radius:16px;box-shadow:0 5px 18px #0002}
+button,.btn{min-height:40px;border-radius:11px;font-weight:650}
+button.sm,.btn.sm{min-height:37px}
+button.primary,.btn.primary{background:linear-gradient(145deg,#ee5359,#c92b38);border-color:#e4454c}
+nav.bottom-nav{height:74px;background:#191d25;padding-bottom:7px;box-shadow:0 -4px 24px #0003}
+nav.bottom-nav button.active{color:#ff7378}
+.dropzone{padding:48px 16px;border-color:#485160;background:#ffffff03}
+#stageWrapper{min-height:380px}
+input,textarea,select{min-height:42px}
+#installBtn{display:none!important}
+#toast{max-width:92vw;white-space:normal;text-align:center}
+</style>'''+ '</head>')
+        original = original.replace('100% private & offline. Files never leave your device.', 'Your PDFs stay on your device. Edit, sign and save securely.')
         original = original.replace('</body>', '<script src="./native.js"></script></body>')
         new File(assets, 'index.html').setText(original, 'UTF-8')
         copy { from rootProject.file('native.js'); into assets }

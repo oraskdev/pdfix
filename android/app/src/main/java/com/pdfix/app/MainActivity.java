@@ -110,7 +110,7 @@ public class MainActivity extends Activity {
                 try {
                     if(pendingSave!=null){message("Finish the current save first");return;}
                     if(data.length()>MAX*4L/3L+8) throw new IOException("File exceeds 64 MB");
-                    if(!"application/pdf".equals(mime) && !"image/png".equals(mime) && !"application/json".equals(mime) && !"text/plain".equals(mime)) throw new IOException("Unsupported file type");
+                    if(!"application/pdf".equals(mime) && !"image/png".equals(mime) && !"application/json".equals(mime) && !"text/plain".equals(mime) && !"application/zip".equals(mime)) throw new IOException("Unsupported file type");
                     pendingSave=android.util.Base64.decode(data,android.util.Base64.DEFAULT);
                     Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mime).putExtra(Intent.EXTRA_TITLE,name);
                     startActivityForResult(i,SAVE);

@@ -42,6 +42,7 @@ def prepare = tasks.register('preparePDFixAssets') {
         }
         original = original.replace("navigator.serviceWorker.register('./sw.js')", "Promise.resolve()")
         original = original.replace('getDocument({ data:', 'getDocument({ isEvalSupported: false, data:')
+        original = original.replace('switchTab(\'sign\', document.querySelectorAll(\'nav.bottom-nav button\')[1])', 'switchTab(\'sign\')')
         original = original.replace('${p.label}', '${p.label.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}')
         original = original.replace('</head>', '''<style>
 :root{--bg:#101217;--surface:#191d25;--surface-2:#252b36;--border:#303744;--text:#f6f7fb;--muted:#a3adbd;--accent:#e4454c;--accent-hover:#c52e36;--blue:#466fd3;--green:#55d7aa}

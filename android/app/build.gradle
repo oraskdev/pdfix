@@ -3,11 +3,11 @@ android {
     namespace 'com.pdfix.app'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.pdfix.suite'
+        applicationId 'com.pdfix.suite.white'
         minSdk 23
         targetSdk 34
-        versionCode 3
-        versionName '3.0'
+        versionCode 4
+        versionName '4.0'
     }
     sourceSets {
         main {
@@ -64,28 +64,30 @@ input,textarea,select{min-height:42px}
 </style>'''+ '</head>')
         original = original.replace('100% private & offline. Files never leave your device.', 'Your PDFs stay on your device. Edit, sign and save securely.')
         original = original.replace('</head>', '<link rel="stylesheet" href="./suite.css"></head>')
-        original = original.replace('</body>', '<script src="./native.js"></script><script src="./suite.js"></script></body>')
+        original = original.replace('</body>', '<script src="./native.js"></script><script src="./suite.js"></script><script src="./white.js"></script></body>')
         new File(assets, 'index.html').setText(original, 'UTF-8')
-        copy { from rootProject.file('native.js'), rootProject.file('suite.js'), rootProject.file('suite.css'); into assets }
+        copy { from rootProject.file('native.js'), rootProject.file('suite.js'), rootProject.file('suite.css'), rootProject.file('white.js'); into assets }
         copy { from new File(root, 'manifest.json'); into assets }
         [192, 512].each { size ->
             def img = new java.awt.image.BufferedImage(size,size,java.awt.image.BufferedImage.TYPE_INT_ARGB)
             def gg = img.createGraphics()
             gg.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
             gg.scale(size/512.0d,size/512.0d)
-            gg.setPaint(new java.awt.GradientPaint(0f,0f,new java.awt.Color(246,76,100),512f,512f,new java.awt.Color(173,25,57)))
-            gg.fill(new java.awt.geom.RoundRectangle2D.Double(10,10,492,492,116,116))
-            gg.setColor(new java.awt.Color(255,255,255,35))
-            gg.draw(new java.awt.geom.RoundRectangle2D.Double(16,16,480,480,110,110))
-            def path = new java.awt.geom.Path2D.Double()
-            path.moveTo(145,102);path.lineTo(282,102);path.lineTo(366,186);path.lineTo(366,389);path.quadTo(366,410,345,410);path.lineTo(145,410);path.quadTo(124,410,124,389);path.lineTo(124,123);path.quadTo(124,102,145,102);path.closePath()
-            gg.setColor(new java.awt.Color(69,12,30,65));gg.translate(0,9);gg.fill(path);gg.translate(0,-9)
-            gg.setColor(java.awt.Color.WHITE);gg.fill(path)
-            def fold=new java.awt.geom.Path2D.Double();fold.moveTo(282,102);fold.lineTo(282,168);fold.quadTo(282,186,300,186);fold.lineTo(366,186);fold.closePath()
-            gg.setColor(new java.awt.Color(241,201,211));gg.fill(fold)
-            gg.setStroke(new java.awt.BasicStroke(19f,java.awt.BasicStroke.CAP_ROUND,java.awt.BasicStroke.JOIN_ROUND));gg.setColor(new java.awt.Color(206,44,74))
-            gg.drawLine(172,236,319,236);gg.drawLine(172,279,267,279);gg.drawLine(172,322,230,322)
-            gg.setColor(new java.awt.Color(28,36,52));gg.fill(new java.awt.geom.Ellipse2D.Double(275,273,126,126));gg.setColor(java.awt.Color.WHITE);gg.setStroke(new java.awt.BasicStroke(15f,1,1));gg.drawLine(310,337,331,357);gg.drawLine(331,357,367,315)
+            gg.setPaint(new java.awt.GradientPaint(0f,0f,new java.awt.Color(229,53,60),510f,510f,new java.awt.Color(132,12,25)))
+            gg.fill(new java.awt.geom.RoundRectangle2D.Double(10,10,492,492,112,112))
+            gg.setColor(new java.awt.Color(255,255,255,72));gg.setStroke(new java.awt.BasicStroke(3f));gg.draw(new java.awt.geom.RoundRectangle2D.Double(18,18,476,476,102,102))
+            def p = new java.awt.geom.Path2D.Double()
+            p.moveTo(163,78);p.lineTo(288,78);p.lineTo(358,148);p.lineTo(358,333);p.quadTo(358,351,340,351);p.lineTo(163,351);p.quadTo(145,351,145,333);p.lineTo(145,96);p.quadTo(145,78,163,78);p.closePath()
+            gg.setColor(new java.awt.Color(65,0,9,90));gg.translate(0,7);gg.fill(p);gg.translate(0,-7)
+            gg.setPaint(new java.awt.GradientPaint(145f,78f,java.awt.Color.WHITE,358f,351f,new java.awt.Color(229,232,237)));gg.fill(p)
+            def fold=new java.awt.geom.Path2D.Double();fold.moveTo(288,78);fold.lineTo(288,132);fold.quadTo(288,148,304,148);fold.lineTo(358,148);fold.closePath();gg.setColor(new java.awt.Color(201,205,213));gg.fill(fold)
+            def px=new java.awt.geom.Path2D.Double()
+            px.moveTo(99,158);px.lineTo(206,158);px.curveTo(275,158,295,201,272,244);px.curveTo(257,274,226,283,185,283);px.lineTo(162,283);px.lineTo(139,335);px.lineTo(91,335);px.lineTo(136,236);px.lineTo(192,236);px.curveTo(218,236,230,226,229,212);px.curveTo(228,200,217,195,197,195);px.lineTo(118,195);px.closePath()
+            def xx=new java.awt.geom.Path2D.Double();xx.moveTo(239,185);xx.lineTo(288,185);xx.lineTo(320,227);xx.lineTo(389,151);xx.lineTo(429,151);xx.lineTo(344,259);xx.lineTo(388,318);xx.lineTo(337,318);xx.lineTo(310,282);xx.curveTo(269,317,235,337,190,341);xx.lineTo(249,303);xx.lineTo(287,253);xx.closePath()
+            gg.setStroke(new java.awt.BasicStroke(9f,1,1));gg.setColor(new java.awt.Color(90,8,18));gg.draw(px);gg.draw(xx)
+            gg.setStroke(new java.awt.BasicStroke(5f,1,1));gg.setColor(new java.awt.Color(249,250,251));gg.draw(px);gg.draw(xx)
+            gg.setPaint(new java.awt.GradientPaint(0f,150f,new java.awt.Color(240,62,70),0f,340f,new java.awt.Color(148,10,30)));gg.fill(px);gg.fill(xx)
+            gg.setFont(new java.awt.Font("SansSerif",java.awt.Font.BOLD,65));gg.setColor(new java.awt.Color(255,255,255));def fm=gg.getFontMetrics();gg.drawString("PDFix",(512-fm.stringWidth("PDFix"))/2f,436f)
             gg.dispose()
             javax.imageio.ImageIO.write(img,'png',new File(assets,"icon-${size}.png"))
         }

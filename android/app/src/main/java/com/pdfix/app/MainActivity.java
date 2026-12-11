@@ -186,6 +186,7 @@ public class MainActivity extends Activity {
             }
         }
     }
+    @Override public void onBackPressed(){if(web==null){super.onBackPressed();return;}web.evaluateJavascript("typeof window.pdfixHandleBack==='function' && window.pdfixHandleBack()",r->{if(!"true".equals(r))super.onBackPressed();});}
     private void message(String s){Toast.makeText(this,s==null?"Operation failed":s,Toast.LENGTH_LONG).show();}
     @Override protected void onDestroy(){if(web!=null){web.removeJavascriptInterface("PDFixAndroid");web.destroy();}super.onDestroy();}
 }

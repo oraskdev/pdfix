@@ -3,11 +3,11 @@ android {
     namespace 'com.pdfix.app'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.pdfix.suite.reader'
+        applicationId 'com.pdfix.suite.android'
         minSdk 23
         targetSdk 34
-        versionCode 6
-        versionName '5.1'
+        versionCode 7
+        versionName '6.0'
     }
     sourceSets {
         main {
@@ -64,7 +64,7 @@ input,textarea,select{min-height:42px}
 </style>'''+ '</head>')
         original = original.replace('100% private & offline. Files never leave your device.', 'Your PDFs stay on your device. Edit, sign and save securely.')
         original = original.replace('</head>', '<link rel="stylesheet" href="./suite.css"><link rel="stylesheet" href="./reader.css"></head>')
-        original = original.replace('</body>', '<script src="./native.js"></script><script src="./suite.js"></script><script src="./white.js"></script><script src="./reader.js"></script></body>')
+        original = original.replace('</body>', '<script src="./native.js"></script><script src="./suite.js"></script><script src="./white.js"></script><script src="./reader.js"></script><script src="./history.js"></script></body>')
         original = original.replace('canvas.width = viewport.width;\n      canvas.height = viewport.height;', '''const outputScale = Math.min(Math.max(window.devicePixelRatio || 1, 2), 4, Math.sqrt(10000000 / (viewport.width * viewport.height)));
       canvas.dataset.logicalWidth = viewport.width;
       canvas.dataset.logicalHeight = viewport.height;
@@ -75,7 +75,7 @@ input,textarea,select{min-height:42px}
         original = original.replace("dCtx.lineWidth = Number(document.getElementById('penSize').value);", "dCtx.lineWidth = Number(document.getElementById('penSize').value) * Number(drawCanvas.dataset.outputScale || 1);")
         original = original.replace('await loadIntoOrganizer(uint8, currentPdfName, true);', 'orgPages = []; renderOrganizer();')
         new File(assets, 'index.html').setText(original, 'UTF-8')
-        copy { from rootProject.file('native.js'), rootProject.file('suite.js'), rootProject.file('suite.css'), rootProject.file('white.js'), rootProject.file('reader.js'), rootProject.file('reader.css'); into assets }
+        copy { from rootProject.file('native.js'), rootProject.file('suite.js'), rootProject.file('suite.css'), rootProject.file('white.js'), rootProject.file('reader.js'), rootProject.file('reader.css'), rootProject.file('history.js'); into assets }
         copy { from new File(root, 'manifest.json'); into assets }
         [192, 512].each { size ->
             def img = new java.awt.image.BufferedImage(size,size,java.awt.image.BufferedImage.TYPE_INT_ARGB)

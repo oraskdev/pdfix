@@ -103,9 +103,9 @@ public class MainActivity extends Activity {
                                         for(android.print.PageRange r:ranges)for(int i=Math.max(0,r.getStart());i<=Math.min(pages-1,r.getEnd());i++)selected.add(i);
                                         if(selected.isEmpty()){cb.onWriteFailed("No selected pages");return;}
                                         if(selected.size()==pages)out.write(data);
-                                        else try(com.tom_roush.pdfbox.pdmodel.PDDocument src=com.tom_roush.pdfbox.pdmodel.PDDocument.load(data);com.tom_roush.pdfbox.pdmodel.PDDocument copy=new com.tom_roush.pdfbox.pdmodel.PDDocument()){
-                                            for(int i:selected){if(cancel.isCanceled()){cb.onWriteCancelled();return;}copy.importPage(src.getPage(i));}
-                                            copy.save(out);
+                                        else try(com.tom_roush.pdfbox.pdmodel.PDDocument src=com.tom_roush.pdfbox.pdmodel.PDDocument.load(data)){
+                                            for(int i=pages-1;i>=0;i--){if(cancel.isCanceled()){cb.onWriteCancelled();return;}if(!selected.contains(i))src.removePage(i);}
+                                            src.save(out);
                                         }
                                         out.flush();
                                         if(cancel.isCanceled())cb.onWriteCancelled();else cb.onWriteFinished(ranges);

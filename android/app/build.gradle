@@ -1,0 +1,65 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'com.pdfix.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.pdfix.app'
+        minSdk 23
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    sourceSets {
+        main {
+            assets.srcDir layout.buildDirectory.dir('generated/pdfix/assets')
+            res.srcDir layout.buildDirectory.dir('generated/pdfix/res')
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
+def prepare = tasks.register('preparePDFixAssets') {
+    doLast {
+        def root = rootProject.projectDir.parentFile
+        def assets = layout.buildDirectory.dir('generated/pdfix/assets').get().asFile
+        def res = layout.buildDirectory.dir('generated/pdfix/res/drawable-nodpi').get().asFile
+        assets.mkdirs(); res.mkdirs()
+        def original = new File(root, 'index.html').getText('UTF-8')
+        def libs = [
+            'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js':'pdf-lib.min.js',
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js':'pdf.min.js',
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js':'pdf.worker.min.js',
+            'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js':'tesseract.min.js'
+        ]
+        libs.each { url, name ->
+            def dest = new File(assets, name)
+            if (!dest.exists() || dest.length() == 0) {
+                def connection = new URI(url).toURL().openConnection()
+                connection.connectTimeout = 30000; connection.readTimeout = 60000
+                connection.inputStream.withCloseable { input -> dest.withOutputStream { out -> out << input } }
+            }
+            original = original.replace(url, './' + name)
+        }
+        original = original.replace("navigator.serviceWorker.register('./sw.js')", "Promise.resolve()")
+        original = original.replace('</body>', '<script src="./native.js"></script></body>')
+        new File(assets, 'index.html').setText(original, 'UTF-8')
+        copy { from rootProject.file('native.js'); into assets }
+        copy { from new File(root, 'manifest.json'); into assets }
+        def fallback = javax.imageio.ImageIO.read(new ByteArrayInputStream(Base64.decoder.decode(rootProject.file('icon.jpg.b64').text.trim())))
+        [192, 512].each { size ->
+            def name = "icon-${size}.png"
+            def source = new File(root, name)
+            def target = new File(assets, name)
+            if (source.exists()) { target.bytes = source.bytes }
+            else {
+                def img = new java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+                def g = img.createGraphics()
+                g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+                g.drawImage(fallback, 0, 0, size, size, null); g.dispose()
+                javax.imageio.ImageIO.write(img, 'png', target)
+            }
+        }
+        new File(res, 'pdfix_icon.png').bytes = new File(assets, 'icon-512.png').bytes
+    }
+}
+tasks.named('preBuild').configure { dependsOn prepare }

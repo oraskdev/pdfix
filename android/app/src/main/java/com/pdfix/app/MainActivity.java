@@ -21,9 +21,10 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(this);
-        getWindow().setStatusBarColor(0xff10141c);
-        getWindow().setNavigationBarColor(0xff10141c);
-        web=new WebView(this); setContentView(web);
+        getWindow().setStatusBarColor(0xffffffff);
+        getWindow().setNavigationBarColor(0xffffffff);
+        getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | (android.os.Build.VERSION.SDK_INT >= 26 ? android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0));
+        web=new WebView(this); web.setBackgroundColor(0xffffffff); setContentView(web);
         WebSettings s=web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false); s.setAllowContentAccess(true);
@@ -78,6 +79,62 @@ public class MainActivity extends Activity {
         }).start();
     }
     public class Bridge {
+        @JavascriptInterface public void replacePdfText(String encoded,int pageIndex,String oldText,String newText) {
+            if(encoded==null || encoded.length()>MAX*4L/3L+8 || oldText==null || oldText.isEmpty() || oldText.length()>10000 || newText==null || newText.length()>10000){textEditError("Document or text exceeds editing limits.");return;}
+            new Thread(()->{
+                try(com.tom_roush.pdfbox.pdmodel.PDDocument doc=com.tom_roush.pdfbox.pdmodel.PDDocument.load(android.util.Base64.decode(encoded,android.util.Base64.DEFAULT))){
+                    if(pageIndex<0||pageIndex>=doc.getNumberOfPages())throw new IOException("Page not available.");
+                    if(doc.isEncrypted()&&!doc.getCurrentAccessPermission().canModify())throw new IOException("Document does not permit modification.");
+                    com.tom_roush.pdfbox.pdmodel.PDPage page=doc.getPage(pageIndex);
+                    com.tom_roush.pdfbox.pdfparser.PDFStreamParser parser=new com.tom_roush.pdfbox.pdfparser.PDFStreamParser(page);
+                    parser.parse();
+                    java.util.List<Object> tokens=parser.getTokens();
+                    com.tom_roush.pdfbox.pdmodel.font.PDFont font=null, matchFont=null;
+                    java.util.ArrayList<com.tom_roush.pdfbox.pdmodel.font.PDFont> stack=new java.util.ArrayList<>();
+                    int match=-1, count=0;
+                    for(int i=0;i<tokens.size();i++){
+                        Object token=tokens.get(i);
+                        if(!(token instanceof com.tom_roush.pdfbox.contentstream.operator.Operator))continue;
+                        String op=((com.tom_roush.pdfbox.contentstream.operator.Operator)token).getName();
+                        if("q".equals(op))stack.add(font);
+                        else if("Q".equals(op)){font=stack.isEmpty()?null:stack.remove(stack.size()-1);}
+                        else if("Tf".equals(op)&&i>=2&&tokens.get(i-2) instanceof com.tom_roush.pdfbox.cos.COSName){font=page.getResources()==null?null:page.getResources().getFont((com.tom_roush.pdfbox.cos.COSName)tokens.get(i-2));}
+                        else if(font!=null && i>=1 && ("Tj".equals(op)||"TJ".equals(op)||"'".equals(op)||"\"".equals(op))){
+                            Object operand=tokens.get(i-1);String decoded=null;
+                            if(operand instanceof com.tom_roush.pdfbox.cos.COSString)decoded=decodeText(font,(com.tom_roush.pdfbox.cos.COSString)operand);
+                            else if(operand instanceof com.tom_roush.pdfbox.cos.COSArray){
+                                StringBuilder sb=new StringBuilder();com.tom_roush.pdfbox.cos.COSArray arr=(com.tom_roush.pdfbox.cos.COSArray)operand;
+                                for(int k=0;k<arr.size();k++){com.tom_roush.pdfbox.cos.COSBase obj=arr.getObject(k);if(obj instanceof com.tom_roush.pdfbox.cos.COSString)sb.append(decodeText(font,(com.tom_roush.pdfbox.cos.COSString)obj));}
+                                decoded=sb.toString();
+                            }
+                            if(oldText.equals(decoded)){match=i-1;matchFont=font;count++;}
+                        }
+                    }
+                    if(count!=1||matchFont==null)throw new IOException(count>1?"The same text occurs more than once. Direct editing is ambiguous.":"This line is split across PDF operators, uses unsupported encoding, or is not editable text.");
+                    byte[] replacement;
+                    try{replacement=matchFont.encode(newText);}catch(Exception ex){throw new IOException("The original PDF font cannot represent the replacement characters.");}
+                    com.tom_roush.pdfbox.cos.COSString value=new com.tom_roush.pdfbox.cos.COSString(replacement);
+                    if(tokens.get(match) instanceof com.tom_roush.pdfbox.cos.COSArray){com.tom_roush.pdfbox.cos.COSArray a=new com.tom_roush.pdfbox.cos.COSArray();a.add(value);tokens.set(match,a);}else tokens.set(match,value);
+                    com.tom_roush.pdfbox.pdmodel.common.PDStream stream=new com.tom_roush.pdfbox.pdmodel.common.PDStream(doc);
+                    try(OutputStream out=stream.createOutputStream(com.tom_roush.pdfbox.cos.COSName.FLATE_DECODE)){new com.tom_roush.pdfbox.pdfwriter.ContentStreamWriter(out).writeTokens(tokens);}
+                    page.setContents(stream);
+                    ByteArrayOutputStream out=new ByteArrayOutputStream();doc.save(out);
+                    byte[] result=out.toByteArray();if(result.length>MAX)throw new IOException("Edited PDF exceeds the 64 MB limit.");
+                    runOnUiThread(()->web.evaluateJavascript("window.pdfixTextChunks=[]",null));
+                    for(int offset=0;offset<result.length;offset+=49152){
+                        byte[] chunk=java.util.Arrays.copyOfRange(result,offset,Math.min(result.length,offset+49152));String b64=android.util.Base64.encodeToString(chunk,android.util.Base64.NO_WRAP);
+                        runOnUiThread(()->web.evaluateJavascript("window.pdfixTextChunks.push("+JSONObject.quote(b64)+")",null));
+                    }
+                    runOnUiThread(()->web.evaluateJavascript("window.pdfixTextEditDone()",null));
+                }catch(Exception e){textEditError(e.getMessage()==null?"This PDF cannot be directly edited.":e.getMessage());}
+            }).start();
+        }
+        private String decodeText(com.tom_roush.pdfbox.pdmodel.font.PDFont font,com.tom_roush.pdfbox.cos.COSString str)throws IOException{
+            StringBuilder sb=new StringBuilder();ByteArrayInputStream in=new ByteArrayInputStream(str.getBytes());
+            while(in.available()>0){int code=font.readCode(in);String uni=font.toUnicode(code);if(uni==null)return "";sb.append(uni);}
+            return sb.toString();
+        }
+        private void textEditError(String error){runOnUiThread(()->web.evaluateJavascript("window.pdfixTextEditError("+JSONObject.quote(error)+")",null));}
         @JavascriptInterface public void securePdf(String filename,String encoded,String password,String mode) {
             if(encoded.length()>MAX*4L/3L+8){runOnUiThread(()->message("File exceeds 64 MB"));return;}
             if(!"lock".equals(mode) && !"unlock".equals(mode))return;

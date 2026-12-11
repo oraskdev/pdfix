@@ -79,6 +79,62 @@ public class MainActivity extends Activity {
         }).start();
     }
     public class Bridge {
+        @JavascriptInterface public void printPdf(String filename,String encoded){
+            if(encoded==null||encoded.length()>MAX*4L/3L+8){runOnUiThread(()->message("PDF exceeds print size limit"));return;}
+            new Thread(()->{
+                try{
+                    byte[] data=android.util.Base64.decode(encoded,android.util.Base64.DEFAULT);
+                    int count;
+                    try(com.tom_roush.pdfbox.pdmodel.PDDocument d=com.tom_roush.pdfbox.pdmodel.PDDocument.load(data)){count=d.getNumberOfPages();if(!d.getCurrentAccessPermission().canPrint())throw new IOException("This PDF does not permit printing.");}
+                    final int pages=count;
+                    runOnUiThread(()->{
+                        android.print.PrintManager pm=(android.print.PrintManager)getSystemService(PRINT_SERVICE);
+                        if(pm==null){message("Android printing unavailable");return;}
+                        pm.print(filename,new android.print.PrintDocumentAdapter(){
+                            @Override public void onLayout(android.print.PrintAttributes oldA,android.print.PrintAttributes newA,android.os.CancellationSignal cancel,LayoutResultCallback cb,Bundle extras){
+                                if(cancel.isCanceled()){cb.onLayoutCancelled();return;}
+                                cb.onLayoutFinished(new android.print.PrintDocumentInfo.Builder(filename).setContentType(android.print.PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(pages).build(),!newA.equals(oldA));
+                            }
+                            @Override public void onWrite(android.print.PageRange[] ranges,android.os.ParcelFileDescriptor dest,android.os.CancellationSignal cancel,WriteResultCallback cb){
+                                new Thread(()->{
+                                    try(OutputStream out=new android.os.ParcelFileDescriptor.AutoCloseOutputStream(dest)){
+                                        if(cancel.isCanceled()){cb.onWriteCancelled();return;}
+                                        java.util.TreeSet<Integer> selected=new java.util.TreeSet<>();
+                                        for(android.print.PageRange r:ranges)for(int i=Math.max(0,r.getStart());i<=Math.min(pages-1,r.getEnd());i++)selected.add(i);
+                                        if(selected.isEmpty()){cb.onWriteFailed("No selected pages");return;}
+                                        if(selected.size()==pages)out.write(data);
+                                        else try(com.tom_roush.pdfbox.pdmodel.PDDocument src=com.tom_roush.pdfbox.pdmodel.PDDocument.load(data);com.tom_roush.pdfbox.pdmodel.PDDocument copy=new com.tom_roush.pdfbox.pdmodel.PDDocument()){
+                                            for(int i:selected){if(cancel.isCanceled()){cb.onWriteCancelled();return;}copy.importPage(src.getPage(i));}
+                                            copy.save(out);
+                                        }
+                                        out.flush();
+                                        if(cancel.isCanceled())cb.onWriteCancelled();else cb.onWriteFinished(ranges);
+                                    }catch(Exception e){cb.onWriteFailed(e.getMessage());}
+                                }).start();
+                            }
+                        },null);
+                    });
+                }catch(Exception e){runOnUiThread(()->message("Print: "+e.getMessage()));}
+            }).start();
+        }
+        @JavascriptInterface public void sharePdf(String filename,String encoded){
+            if(encoded==null||encoded.length()>MAX*4L/3L+8){runOnUiThread(()->message("PDF exceeds share size limit"));return;}
+            new Thread(()->{
+                try{
+                    File folder=new File(getCacheDir(),"shared");if(!folder.exists()&&!folder.mkdirs())throw new IOException("Cannot create sharing folder");
+                    File[] prior=folder.listFiles();if(prior!=null)for(File old:prior)if(System.currentTimeMillis()-old.lastModified()>86400000L)old.delete();
+                    String safe=filename.replaceAll("[^\\p{L}\\p{N}._ -]","_");if(!safe.toLowerCase(java.util.Locale.ROOT).endsWith(".pdf"))safe+=".pdf";if(safe.length()>100)safe=safe.substring(0,96)+".pdf";
+                    File target=new File(folder,java.util.UUID.randomUUID().toString().substring(0,8)+"-"+safe);
+                    try(OutputStream out=new FileOutputStream(target)){out.write(android.util.Base64.decode(encoded,android.util.Base64.DEFAULT));}
+                    Uri uri=androidx.core.content.FileProvider.getUriForFile(MainActivity.this,getPackageName()+".files",target);
+                    runOnUiThread(()->{
+                        Intent i=new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        i.setClipData(android.content.ClipData.newRawUri("PDF",uri));
+                        startActivity(Intent.createChooser(i,"Share PDF"));
+                    });
+                }catch(Exception e){runOnUiThread(()->message("Share: "+e.getMessage()));}
+            }).start();
+        }
         @JavascriptInterface public void replacePdfText(String encoded,int pageIndex,String oldText,String newText) {
             if(encoded==null || encoded.length()>MAX*4L/3L+8 || oldText==null || oldText.isEmpty() || oldText.length()>10000 || newText==null || newText.length()>10000){textEditError("Document or text exceeds editing limits.");return;}
             new Thread(()->{

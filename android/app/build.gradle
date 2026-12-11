@@ -87,7 +87,7 @@ input,textarea,select{min-height:42px}
             gg.setStroke(new java.awt.BasicStroke(9f,1,1));gg.setColor(new java.awt.Color(90,8,18));gg.draw(px);gg.draw(xx)
             gg.setStroke(new java.awt.BasicStroke(5f,1,1));gg.setColor(new java.awt.Color(249,250,251));gg.draw(px);gg.draw(xx)
             gg.setPaint(new java.awt.GradientPaint(0f,150f,new java.awt.Color(240,62,70),0f,340f,new java.awt.Color(148,10,30)));gg.fill(px);gg.fill(xx)
-            gg.setFont(new java.awt.Font("SansSerif",java.awt.Font.BOLD,65));gg.setColor(new java.awt.Color(255,255,255));def fm=gg.getFontMetrics();gg.drawString("PDFix",(512-fm.stringWidth("PDFix"))/2f,436f)
+            gg.setFont(new java.awt.Font("SansSerif",java.awt.Font.BOLD,65));gg.setColor(new java.awt.Color(255,255,255));def fm=gg.getFontMetrics();gg.drawString("PDFix",(int)((512-fm.stringWidth("PDFix"))/2),436)
             gg.dispose()
             javax.imageio.ImageIO.write(img,'png',new File(assets,"icon-${size}.png"))
         }

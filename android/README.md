@@ -1,2 +1,0 @@
-# PDFix Android
-Build using GitHub Actions (Build PDFix Android APK) or Android SDK 35 and Gradle 8.9: gradle -p android assembleDebug. Core PDF scripts are bundled at build time; OCR worker/language downloads may still require internet. This is a debug-signed APK for sideload testing, not a Play Store release. If the original PNGs are uploaded to the repository root, the build uses them automatically; otherwise it uses the supplied reduced-resolution copy of the user's icon. Native open/share intents and save-to-device are included; device testing is required.

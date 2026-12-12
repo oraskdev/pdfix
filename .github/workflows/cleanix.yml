@@ -1,13 +1,10 @@
-name: Build PDFix Android APK
+name: Build Cleanix review APK
 on:
-  workflow_dispatch:
   push:
-    branches: [main]
-    paths:
-      - 'android/**'
-      - '.github/workflows/android.yml'
-      - 'index.html'
-      - 'icon-*.png'
+    branches: [cleanix-review]
+  workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,21 +17,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Use preinstalled Android SDK
-        shell: bash
+      - name: Android SDK
         run: |
           SDK=/usr/local/lib/android/sdk
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
-          ls "$SDK/platforms" "$SDK/build-tools"
           if [ ! -f "$SDK/platforms/android-35/android.jar" ]; then
             "$SDK/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
           fi
-      - name: Build signed Suite APK
-        working-directory: android
+      - name: Build APK
+        working-directory: cleanix
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: PDFix-Suite-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Cleanix-Review
+          path: cleanix/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

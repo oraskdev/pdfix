@@ -2,7 +2,7 @@ plugins { id 'com.android.application' version '8.7.3' }
 android {
  namespace 'com.scannerix.app'
  compileSdk 35
- defaultConfig { applicationId 'com.scannerix.app'; minSdk 23; targetSdk 34; versionCode 1; versionName '1.0' }
+ defaultConfig { applicationId 'com.scannerix.app'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies {
@@ -11,3 +11,5 @@ dependencies {
  implementation 'com.google.mlkit:text-recognition:16.0.1'
  implementation 'com.tom-roush:pdfbox-android:2.0.27.0'
 }
+
+configurations.configureEach { resolutionStrategy.force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22', 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22', 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22' }

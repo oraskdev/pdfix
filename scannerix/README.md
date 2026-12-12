@@ -1,0 +1,2 @@
+# Scannerix
+Native Android document scanner, independent package com.scannerix.app. Google ML Kit scanner for automatic framing, crop, correction, filters and multi-page capture (Google Play services model availability required). Local camera/image import fallback. Bundled Latin-script OCR; other scripts not promised. No account or ads. Documents stored in private app files; share/print/export explicitly. No cross-promotion with PDFix until owner approval. Debug signed review build.
